@@ -9,9 +9,16 @@ Provides REST APIs for:
 """
 
 import os
+import sys
 import json
 from pathlib import Path
 from typing import Dict, Any, List, Optional
+
+# Ensure project root is on sys.path for both local and Vercel zero-config runtime
+_PROJECT_ROOT = str(Path(__file__).resolve().parent.parent)
+if _PROJECT_ROOT not in sys.path:
+    sys.path.insert(0, _PROJECT_ROOT)
+
 from fastapi import FastAPI, HTTPException, UploadFile, File, Form
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
