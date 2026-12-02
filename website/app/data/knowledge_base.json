@@ -1,0 +1,38 @@
+[
+  {
+    "id": "doc_001",
+    "title": "Superconducting Transmon Qubits and Coherence Limits",
+    "content": "Superconducting transmon qubits operate via Josephson junctions shunted by large capacitance. Their coherence is bounded by energy relaxation time T1 and phase dephasing time T2. Low-frequency 1/f magnetic flux noise and two-level system (TLS) dielectric defects are the primary causes of quantum decoherence.",
+    "meta": {"category": "Quantum Computing", "author": "IBM Quantum / Yale Applied Physics"}
+  },
+  {
+    "id": "doc_002",
+    "title": "Dynamical Decoupling Pulse Sequences in Quantum Control",
+    "content": "Dynamical decoupling techniques such as Carr-Purcell-Meiboom-Gill (CPMG) and periodic XY-4 radiofrequency pulse sequences suppress low-frequency environmental dephasing. By refocusing accumulated phase errors, dynamical decoupling extends effective T2 qubit coherence by up to 10-fold in transmon processors.",
+    "meta": {"category": "Quantum Computing", "author": "Phys. Rev. Lett."}
+  },
+  {
+    "id": "doc_003",
+    "title": "Pharmacological Profile and Contraindications of Metformin",
+    "content": "Metformin hydrochloride is a first-line biguanide antihyperglycemic agent for Type 2 diabetes. It is excreted unchanged via tubular secretion in the kidneys. Severe renal impairment (eGFR below 30 mL/min/1.73m2) is an absolute contraindication due to high risk of life-threatening metformin-associated lactic acidosis (MALA).",
+    "meta": {"category": "Pharmacology", "author": "Clinical Pharmacokinetics Journal"}
+  },
+  {
+    "id": "doc_004",
+    "title": "Contrast Media Interactions with Biguanide Therapeutics",
+    "content": "Intravenous iodinated contrast agents can cause transient acute renal failure. Patients taking metformin must temporarily withhold administration before or at the time of iodinated radiocontrast imaging to avoid lactic acidosis accumulation.",
+    "meta": {"category": "Radiology & Medicine", "author": "American College of Radiology (ACR)"}
+  },
+  {
+    "id": "doc_005",
+    "title": "NASA Artemis II Lunar Mission Profile and Free-Return Trajectory",
+    "content": "NASA's Artemis II is the first crewed flight test of the Orion spacecraft launched by the Space Launch System (SLS) rocket. Artemis II will not enter lunar orbit; instead, it executes a translunar injection into a lunar free-return trajectory that uses the Moon's gravity to swing the crew around the far side and safely return to Earth.",
+    "meta": {"category": "Aerospace", "author": "NASA Exploration Systems"}
+  },
+  {
+    "id": "doc_006",
+    "title": "DDoS Mitigation and Distributed Edge Rate Limiting",
+    "content": "Distributed Denial of Service (DDoS) attacks at the application layer (Layer 7) are mitigated through edge WAF inspect engines, token bucket rate limiting, and challenge handshakes. SYN flood attacks at Layer 4 are mitigated via SYN cookies and upstream scrubbing centers before packets reach origin servers.",
+    "meta": {"category": "Cybersecurity", "author": "Cloudflare / Vercel Security"}
+  }
+]

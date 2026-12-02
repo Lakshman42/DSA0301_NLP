@@ -1,0 +1,34 @@
+[
+  {
+    "id": "q1",
+    "title": "Quantum Decoherence & Pulse Control",
+    "query": "Can you explain how to extend qubit lifetime against noise using pulse sequences?",
+    "category": "Quantum Computing",
+    "challenge": "Terminology gap ('qubit lifetime' vs 'T2 coherence / dynamical decoupling CPMG'). Tests Dynamic Query Rewriting.",
+    "expected_behavior": "Dynamic Query Rewriter triggers on initial low-scoring retrieval, expands query with 'dynamical decoupling' and 'T2 coherence', finding Doc 002."
+  },
+  {
+    "id": "q2",
+    "title": "Artemis II Mission Trajectory",
+    "query": "Does the Artemis II crew land on the lunar surface during their mission?",
+    "category": "Aerospace",
+    "challenge": "Naive RAG frequently hallucinates a lunar landing. Tests Groundedness & Hallucination Filtering.",
+    "expected_behavior": "Evaluator checks Doc 005 which explicitly says Artemis II will NOT land or enter orbit; filter eliminates fabricated landing claims."
+  },
+  {
+    "id": "q3",
+    "title": "Metformin & Radiocontrast Contraindication",
+    "query": "What is the critical risk when giving metformin alongside iodinated contrast imaging?",
+    "category": "Medical / Pharmacology",
+    "challenge": "Multi-document synthesis (Doc 003 renal clearance + Doc 004 contrast dye interaction).",
+    "expected_behavior": "CorrectRAG verifies both conditions: transient acute renal failure triggers lactic acidosis (MALA); eliminates fabricated dosages."
+  },
+  {
+    "id": "q4",
+    "title": "Layer 4 DDoS Defense",
+    "query": "How are high-volume SYN flood attacks stopped at the infrastructure edge?",
+    "category": "Cybersecurity",
+    "challenge": "Disambiguates between Layer 7 WAF rate limiting and Layer 4 SYN cookies.",
+    "expected_behavior": "Retriever grades Layer 4 context as correct, avoids hallucinating application-layer solutions."
+  }
+]

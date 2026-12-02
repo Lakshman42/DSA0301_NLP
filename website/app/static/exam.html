@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EduSwara • Live Exam Portal</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="stylesheet" href="/static/style.css" />
+  <style>
+    body {
+      background: radial-gradient(ellipse at top, #0f172a 0%, #060913 100%);
+      color: #f8fafc;
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+    .portal-glass {
+      background: rgba(15, 23, 42, 0.8);
+      backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    .q-nav-btn {
+      transition: all 0.15s ease;
+    }
+    .q-nav-btn:hover {
+      transform: translateY(-1px);
+    }
+  </style>
+</head>
+<body class="flex flex-col min-h-screen">
+
+  <!-- Top Exam Header Bar -->
+  <header class="border-b border-white/10 bg-slate-950/90 sticky top-0 z-50 px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+    <div class="flex items-center gap-3">
+      <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-purple-600 to-indigo-500 flex items-center justify-center shadow-lg shadow-purple-500/30">
+        <i data-lucide="shield-check" class="w-5 h-5 text-white"></i>
+      </div>
+      <div>
+        <h1 class="text-sm font-bold tracking-tight text-white flex items-center gap-2">
+          <span>EduSwara Exam Portal</span>
+          <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">Proctored Session</span>
+        </h1>
+        <p id="portal-subject-title" class="text-xs text-slate-400">Grounded Knowledge Assessment • 30–40 Questions</p>
+      </div>
+    </div>
+
+    <!-- HUD Controls & Timer -->
+    <div class="flex flex-wrap items-center gap-3 sm:gap-5">
+      <!-- Difficulty Selector -->
+      <select id="portal-difficulty-select" aria-label="Exam Difficulty" class="text-xs font-semibold rounded-xl px-3 py-1.5 text-slate-100 bg-slate-900 border border-white/15 focus:outline-none focus:border-purple-500">
+        <option value="easy">Easy (30 Qs)</option>
+        <option value="medium" selected>Medium (35 Qs)</option>
+        <option value="hard">Hard (40 Qs)</option>
+      </select>
+
+      <!-- Exam Timer -->
+      <div class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-900 border border-white/10">
+        <i data-lucide="clock" class="w-3.5 h-3.5 text-rose-400"></i>
+        <span class="text-[11px] text-slate-400">Time:</span>
+        <span id="hud-timer" class="font-mono text-xs font-bold text-rose-400">00:00</span>
+      </div>
+
+      <!-- Streak -->
+      <div class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500/10 border border-amber-500/20">
+        <span class="text-sm">🔥</span>
+        <span id="hud-streak-count" class="text-xs font-extrabold text-amber-400">0x</span>
+      </div>
+
+      <!-- Close Window -->
+      <button onclick="closePortal()" class="text-slate-400 hover:text-white p-1.5 rounded-lg hover:bg-white/5 transition" title="Close Exam Portal">
+        <i data-lucide="x" class="w-4 h-4"></i>
+      </button>
+    </div>
+  </header>
+
+  <!-- Progress Line -->
+  <div class="w-full bg-slate-900 h-1">
+    <div id="portal-progress-bar" class="bg-gradient-to-r from-purple-500 via-indigo-500 to-emerald-400 h-1 transition-all duration-300" style="width: 3%"></div>
+  </div>
+
+  <!-- Main Workspace: Left Question Palette Slide + Middle Question & Options -->
+  <main class="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 lg:p-8 flex flex-col lg:flex-row gap-6 items-start">
+
+    <!-- LEFT SIDE SLIDE: QUESTIONS PALETTE (Separated by Section) -->
+    <aside id="portal-sidebar" class="w-full lg:w-80 shrink-0 portal-glass rounded-3xl p-5 space-y-4 lg:sticky lg:top-24 hidden">
+      <div class="flex items-center justify-between border-b border-white/10 pb-3">
+        <h2 class="text-xs font-extrabold uppercase tracking-wider text-white flex items-center gap-2">
+          <i data-lucide="layout-grid" class="w-4 h-4 text-purple-400"></i>
+          <span>QUESTIONS</span>
+        </h2>
+        <span id="sidebar-score-pill" class="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+          0 Correct
+        </span>
+      </div>
+
+      <!-- Separated Section Palettes: Section A (MCQs) & Section B (True/False) -->
+      <div id="sidebar-sections-container" class="space-y-4 max-h-[46vh] overflow-y-auto pr-1">
+        <!-- Rendered dynamically -->
+      </div>
+
+      <!-- Un-Attempted Counter Box (Image 2 Style) -->
+      <div class="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-slate-900/90 border border-white/10 text-xs">
+        <span class="font-semibold text-slate-300">Un-Attempted Questions</span>
+        <span id="sidebar-unattempted-count" class="px-2.5 py-0.5 rounded-md bg-white/10 text-white font-extrabold font-mono">35</span>
+      </div>
+
+      <!-- Status Legend (Image 2 Style) -->
+      <div class="grid grid-cols-2 gap-2 pt-1 text-[11px] text-slate-400">
+        <div class="flex items-center gap-2">
+          <span class="w-3 h-3 rounded bg-orange-500 inline-block shrink-0"></span>
+          <span>Current</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="w-3 h-3 rounded bg-emerald-500 inline-block shrink-0"></span>
+          <span>Correct</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="w-3 h-3 rounded bg-rose-500 inline-block shrink-0"></span>
+          <span>Wrong</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="w-3 h-3 rounded bg-amber-400 inline-block shrink-0"></span>
+          <span>Marked Review</span>
+        </div>
+        <div class="flex items-center gap-2 col-span-2">
+          <span class="w-3 h-3 rounded bg-slate-700 border border-white/20 inline-block shrink-0"></span>
+          <span>Not Answered</span>
+        </div>
+      </div>
+
+      <button id="sidebar-finish-btn" onclick="finishExam()" class="w-full py-2.5 bg-gradient-to-r from-sky-600 to-blue-600 hover:opacity-95 text-white font-bold text-xs rounded-xl shadow-lg transition flex items-center justify-center gap-1.5">
+        <i data-lucide="check-square" class="w-4 h-4"></i>
+        <span>Final Submit</span>
+      </button>
+    </aside>
+
+    <!-- MIDDLE / CENTER AREA: SEPARATED SECTIONS + QUESTION & OPTIONS -->
+    <section class="flex-1 w-full flex flex-col items-center justify-start space-y-4">
+
+      <!-- Separated Section Switcher Bar (Always Separate, Never Mixed) -->
+      <div id="section-tabs-bar" class="max-w-3xl w-full flex flex-wrap items-center justify-between gap-2 portal-glass rounded-2xl p-2 hidden">
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="tab-section-mcq" type="button" onclick="jumpToSection('mcq')" class="px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 bg-purple-600 text-white shadow">
+            <span>Section A: Multiple Choice</span>
+            <span id="tab-mcq-count" class="px-1.5 py-0.5 rounded bg-black/25 text-[10px]">0</span>
+          </button>
+          <button id="tab-section-tf" type="button" onclick="jumpToSection('true_false')" class="px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 text-slate-300 hover:bg-white/10">
+            <span>Section B: True / False</span>
+            <span id="tab-tf-count" class="px-1.5 py-0.5 rounded bg-black/25 text-[10px]">0</span>
+          </button>
+        </div>
+        <span id="hud-progress-text" class="text-xs font-bold text-slate-300 px-3">Q 1 / 35</span>
+      </div>
+
+      <!-- Loading State -->
+      <div id="portal-loading" class="text-center py-20 space-y-4">
+        <div class="w-12 h-12 border-4 border-purple-500/20 border-t-purple-500 rounded-full animate-spin mx-auto"></div>
+        <p class="text-sm font-semibold text-slate-300">Generating separated exam sections from your material...</p>
+        <p class="text-xs text-slate-500">Organizing Multiple Choice and True/False sections with zero hallucination</p>
+      </div>
+
+      <!-- Middle Question & Options Card -->
+      <div id="portal-quiz-card" class="max-w-3xl w-full portal-glass rounded-3xl p-6 sm:p-8 shadow-2xl space-y-6 hidden">
+        <!-- Question Header Badge Row -->
+        <div class="space-y-3 border-b border-white/10 pb-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div class="flex items-center gap-2">
+              <span id="q-number-badge" class="px-3 py-1 rounded-lg bg-slate-800 border border-white/15 font-extrabold text-white">Q 1</span>
+              <span id="q-type-badge" class="px-2.5 py-1 rounded-lg bg-indigo-500/15 border border-indigo-500/30 font-semibold text-indigo-300">Multiple Choice</span>
+            </div>
+            <span id="q-category-pill" class="px-2.5 py-1 rounded-lg bg-white/5 border border-white/10 font-medium text-slate-300 truncate max-w-xs">Section Citation</span>
+          </div>
+          <div class="space-y-1.5 pt-1">
+            <p id="portal-question-instruction" class="text-xs font-semibold uppercase tracking-wider text-purple-300 hidden"></p>
+            <h2 id="portal-question-text" class="text-base sm:text-lg font-bold text-white leading-relaxed">
+              Loading question text...
+            </h2>
+          </div>
+        </div>
+
+        <!-- Options List in the Middle -->
+        <div id="portal-options-grid" class="grid grid-cols-1 gap-3">
+          <!-- Rendered dynamically -->
+        </div>
+
+        <!-- Live Document Fact Verification (Appears on Selection) -->
+        <div id="portal-explanation-box" class="hidden p-4 rounded-2xl bg-white/5 border border-white/10 space-y-2 transition-all">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2 text-xs font-bold text-slate-200">
+              <i data-lucide="book-open" class="w-3.5 h-3.5 text-purple-400"></i>
+              <span>Document Fact Verification</span>
+            </div>
+            <button id="ask-ai-explain-btn" type="button" onclick="askRagAiExplanation()" class="px-3 py-1 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/35 text-[11px] font-bold text-cyan-300 transition flex items-center gap-1.5">
+              <i data-lucide="sparkles" class="w-3 h-3"></i>
+              <span>Ask RAG AI Why</span>
+            </button>
+          </div>
+          <p id="portal-explanation-text" class="text-xs text-slate-300 leading-relaxed"></p>
+          <div id="portal-citation-text" class="text-[11px] text-purple-400 font-medium"></div>
+          <div id="portal-ai-explain-result" class="hidden mt-2 p-3 rounded-xl bg-slate-900/75 border border-cyan-500/25 text-xs text-slate-200 whitespace-pre-line leading-relaxed"></div>
+        </div>
+
+        <!-- Bottom Action Bar (Image 2 Style: Previous, Mark for Review & Next, Clear, Save & Next, Final Submit) -->
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-4 border-t border-white/10">
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="prev-question-btn" type="button" onclick="navigateQuestion(-1)" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-white/10 text-xs font-semibold text-slate-200 transition flex items-center gap-1 disabled:opacity-40 disabled:pointer-events-none">
+              <i data-lucide="chevron-left" class="w-3.5 h-3.5"></i>
+              <span>Previous</span>
+            </button>
+            <button id="mark-review-btn" type="button" onclick="markForReviewAndNext()" class="px-3.5 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-xs font-semibold text-amber-300 transition flex items-center gap-1">
+              <i data-lucide="bookmark" class="w-3.5 h-3.5"></i>
+              <span>Mark for Review & Next</span>
+            </button>
+            <button id="clear-btn" type="button" onclick="clearCurrentSelection()" class="px-3.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-semibold text-slate-300 transition">
+              Clear
+            </button>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <button id="save-next-btn" type="button" onclick="navigateQuestion(1)" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white shadow-lg shadow-emerald-600/20 transition flex items-center gap-1.5">
+              <span>Save & Next</span>
+              <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Final Results Podium Card -->
+      <div id="portal-results-card" class="max-w-2xl w-full portal-glass rounded-3xl p-8 sm:p-12 shadow-2xl text-center space-y-8 hidden">
+        <div class="w-16 h-16 rounded-2xl bg-gradient-to-tr from-emerald-500 to-teal-400 flex items-center justify-center mx-auto shadow-xl shadow-emerald-500/20">
+          <i data-lucide="award" class="w-8 h-8 text-white"></i>
+        </div>
+        <div class="space-y-2">
+          <h2 class="text-2xl font-black text-white">Exam Completed!</h2>
+          <p class="text-xs text-slate-400">Here is your verified performance report based on the uploaded material.</p>
+        </div>
+
+        <div class="grid grid-cols-3 gap-4 max-w-lg mx-auto">
+          <div class="p-4 rounded-2xl bg-white/5 border border-white/10">
+            <div class="text-[10px] text-slate-400 uppercase font-semibold">Score</div>
+            <div id="res-score" class="text-xl font-extrabold text-white mt-1">0/35</div>
+          </div>
+          <div class="p-4 rounded-2xl bg-white/5 border border-white/10">
+            <div class="text-[10px] text-slate-400 uppercase font-semibold">Accuracy</div>
+            <div id="res-accuracy" class="text-xl font-extrabold text-emerald-400 mt-1">0%</div>
+          </div>
+          <div class="p-4 rounded-2xl bg-white/5 border border-white/10">
+            <div class="text-[10px] text-slate-400 uppercase font-semibold">Max Streak</div>
+            <div id="res-streak" class="text-xl font-extrabold text-amber-400 mt-1">0🔥</div>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-center gap-3 pt-4">
+          <button onclick="reviewExamAnswers()" class="px-5 py-2.5 bg-white/10 hover:bg-white/15 text-white font-bold text-xs rounded-xl transition">
+            Review Questions
+          </button>
+          <button onclick="location.reload()" class="px-5 py-2.5 bg-gradient-to-r from-purple-600 to-indigo-600 text-white font-bold text-xs rounded-xl shadow-lg shadow-purple-500/25 hover:opacity-95 transition">
+            Retake Exam
+          </button>
+          <button onclick="closePortal()" class="px-5 py-2.5 bg-white/10 hover:bg-white/15 text-white font-bold text-xs rounded-xl transition">
+            Close Portal
+          </button>
+        </div>
+      </div>
+
+    </section>
+
+  </main>
+
+  <script>
+    const urlParams = new URLSearchParams(window.location.search);
+    let examDifficulty = (urlParams.get('difficulty') || 'medium').toLowerCase();
+    if (!['easy', 'medium', 'hard'].includes(examDifficulty)) examDifficulty = 'medium';
+    const examSubject = urlParams.get('subject') || 'Uploaded Study Notes';
+
+    let questions = [];
+    let userAnswers = {};
+    let markedReview = new Set();
+    let currentIndex = 0;
+    let score = 0;
+    let currentStreak = 0;
+    let maxStreak = 0;
+    let totalSecondsLeft = 25 * 35;
+    let timerTimer = null;
+
+    const elProgressText = document.getElementById('hud-progress-text');
+    const elStreakCount = document.getElementById('hud-streak-count');
+    const elTimer = document.getElementById('hud-timer');
+    const elProgressBar = document.getElementById('portal-progress-bar');
+    const elLoading = document.getElementById('portal-loading');
+    const elSidebar = document.getElementById('portal-sidebar');
+    const elSidebarSections = document.getElementById('sidebar-sections-container');
+    const elSidebarUnattempted = document.getElementById('sidebar-unattempted-count');
+    const elSidebarScorePill = document.getElementById('sidebar-score-pill');
+    const elSectionTabsBar = document.getElementById('section-tabs-bar');
+    const elTabMcq = document.getElementById('tab-section-mcq');
+    const elTabTf = document.getElementById('tab-section-tf');
+    const elTabMcqCount = document.getElementById('tab-mcq-count');
+    const elTabTfCount = document.getElementById('tab-tf-count');
+    const elQuizCard = document.getElementById('portal-quiz-card');
+    const elResultsCard = document.getElementById('portal-results-card');
+    const elQuestionNumberBadge = document.getElementById('q-number-badge');
+    const elQuestionTypeBadge = document.getElementById('q-type-badge');
+    const elQuestionInstruction = document.getElementById('portal-question-instruction');
+    const elQuestionText = document.getElementById('portal-question-text');
+    const elOptionsGrid = document.getElementById('portal-options-grid');
+    const elExplanationBox = document.getElementById('portal-explanation-box');
+    const elExplanationText = document.getElementById('portal-explanation-text');
+    const elCitationText = document.getElementById('portal-citation-text');
+    const elCategoryPill = document.getElementById('q-category-pill');
+    const elPrevBtn = document.getElementById('prev-question-btn');
+    const elSaveNextBtn = document.getElementById('save-next-btn');
+    const elDifficultySelect = document.getElementById('portal-difficulty-select');
+
+    if (elDifficultySelect) {
+      elDifficultySelect.value = examDifficulty;
+      elDifficultySelect.addEventListener('change', () => {
+        const nextUrl = `/exam?difficulty=${encodeURIComponent(elDifficultySelect.value)}&subject=${encodeURIComponent(examSubject)}`;
+        window.location.href = nextUrl;
+      });
+    }
+
+    function closePortal() {
+      if (window.opener && !window.opener.closed) {
+        window.close();
+      } else {
+        window.location.href = '/';
+      }
+    }
+
+    function formatTime(secs) {
+      const m = Math.floor(secs / 60);
+      const s = secs % 60;
+      return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    function startExamCountdown() {
+      clearInterval(timerTimer);
+      elTimer.textContent = formatTime(totalSecondsLeft);
+      timerTimer = setInterval(() => {
+        totalSecondsLeft -= 1;
+        elTimer.textContent = formatTime(Math.max(totalSecondsLeft, 0));
+        if (totalSecondsLeft <= 0) {
+          clearInterval(timerTimer);
+          finishExam();
+        }
+      }, 1000);
+    }
+
+    async function initExam() {
+      try {
+        const resp = await fetch('/api/study/generate-quiz', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            subject: examSubject,
+            difficulty: examDifficulty,
+            question_type: 'separated'
+          })
+        });
+        if (!resp.ok) throw new Error('Failed to load quiz');
+        const data = await resp.json();
+        questions = data.questions || [];
+        if (questions.length === 0) throw new Error('No questions generated');
+
+        const perQ = data.time_per_question || 25;
+        totalSecondsLeft = perQ * questions.length;
+
+        const levelLabel = examDifficulty.charAt(0).toUpperCase() + examDifficulty.slice(1);
+        document.getElementById('portal-subject-title').textContent = `${examSubject} • ${levelLabel} Level (${questions.length} Questions)`;
+
+        const mcqCount = questions.filter(q => q.type !== 'true_false').length;
+        const tfCount = questions.filter(q => q.type === 'true_false').length;
+        elTabMcqCount.textContent = mcqCount;
+        elTabTfCount.textContent = tfCount;
+        if (tfCount === 0) elTabTf.classList.add('hidden');
+        if (mcqCount === 0) elTabMcq.classList.add('hidden');
+
+        elLoading.classList.add('hidden');
+        elSidebar.classList.remove('hidden');
+        elSectionTabsBar.classList.remove('hidden');
+        elQuizCard.classList.remove('hidden');
+
+        startExamCountdown();
+        renderQuestion();
+      } catch (err) {
+        elLoading.innerHTML = `
+          <div class="p-6 rounded-2xl bg-red-500/10 border border-red-500/20 text-red-300 max-w-md mx-auto">
+            <p class="font-bold text-sm">Exam Generation Notice</p>
+            <p class="text-xs mt-1 text-slate-400">Please upload a PDF or study document from the main page first.</p>
+            <button onclick="closePortal()" class="mt-4 px-4 py-2 bg-red-600 hover:bg-red-500 text-white font-bold text-xs rounded-xl transition">Return to Dashboard</button>
+          </div>
+        `;
+      }
+    }
+
+    function recomputeScore() {
+      let s = 0;
+      questions.forEach((q) => {
+        if (Object.prototype.hasOwnProperty.call(userAnswers, q.id) && userAnswers[q.id] === q.correct_index) {
+          s += 1;
+        }
+      });
+      score = s;
+    }
+
+    function renderSidebar() {
+      recomputeScore();
+      const answeredCount = Object.keys(userAnswers).length;
+      const unattempted = Math.max(questions.length - answeredCount, 0);
+      elSidebarUnattempted.textContent = unattempted;
+      elSidebarScorePill.textContent = `${score} Correct`;
+
+      const mcqIndices = [];
+      const tfIndices = [];
+      questions.forEach((q, idx) => {
+        if (q.type === 'true_false') tfIndices.push(idx);
+        else mcqIndices.push(idx);
+      });
+
+      elSidebarSections.innerHTML = '';
+
+      function buildSectionGroup(title, badgeColor, indices) {
+        if (indices.length === 0) return;
+        const wrap = document.createElement('div');
+        wrap.className = 'space-y-2';
+        wrap.innerHTML = `
+          <div class="flex items-center justify-between text-[11px] font-bold ${badgeColor}">
+            <span>${title}</span>
+            <span class="text-slate-400 font-normal">${indices.length} Qs</span>
+          </div>
+        `;
+        const grid = document.createElement('div');
+        grid.className = 'grid grid-cols-5 gap-1.5';
+
+        indices.forEach((idx) => {
+          const q = questions[idx];
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.textContent = `Q ${idx + 1}`;
+
+          const isCurrent = (idx === currentIndex);
+          const hasAnswer = Object.prototype.hasOwnProperty.call(userAnswers, q.id);
+          const isCorrect = hasAnswer && userAnswers[q.id] === q.correct_index;
+          const isMarked = markedReview.has(q.id);
+
+          let stateCls = 'bg-slate-800/80 border-white/15 text-slate-200 hover:bg-white/15';
+          if (hasAnswer) {
+            stateCls = isCorrect
+              ? 'bg-emerald-600/80 border-emerald-400 text-white'
+              : 'bg-rose-600/80 border-rose-400 text-white';
+          } else if (isMarked) {
+            stateCls = 'bg-amber-500/75 border-amber-300 text-slate-950 font-extrabold';
+          }
+          if (isCurrent) {
+            stateCls = 'bg-orange-500 border-orange-300 text-white ring-2 ring-orange-300/60 shadow-md shadow-orange-500/30';
+          }
+
+          btn.className = `q-nav-btn h-8 rounded-lg border text-[11px] font-bold flex items-center justify-center ${stateCls}`;
+          btn.title = `Jump to Question ${idx + 1}`;
+          btn.addEventListener('click', () => jumpToQuestion(idx));
+          grid.appendChild(btn);
+        });
+
+        wrap.appendChild(grid);
+        elSidebarSections.appendChild(wrap);
+      }
+
+      buildSectionGroup('Section A • Multiple Choice', 'text-indigo-300', mcqIndices);
+      buildSectionGroup('Section B • True / False', 'text-cyan-300', tfIndices);
+    }
+
+    function jumpToSection(typeKey) {
+      const idx = questions.findIndex(q => (typeKey === 'true_false' ? q.type === 'true_false' : q.type !== 'true_false'));
+      if (idx !== -1) jumpToQuestion(idx);
+    }
+
+    function jumpToQuestion(idx) {
+      if (idx < 0 || idx >= questions.length) return;
+      elResultsCard.classList.add('hidden');
+      elQuizCard.classList.remove('hidden');
+      currentIndex = idx;
+      renderQuestion();
+    }
+
+    function navigateQuestion(delta) {
+      const target = currentIndex + delta;
+      if (target >= 0 && target < questions.length) {
+        jumpToQuestion(target);
+      } else if (target >= questions.length) {
+        finishExam();
+      }
+    }
+
+    function markForReviewAndNext() {
+      const q = questions[currentIndex];
+      markedReview.add(q.id);
+      if (currentIndex + 1 < questions.length) {
+        jumpToQuestion(currentIndex + 1);
+      } else {
+        renderSidebar();
+      }
+    }
+
+    function clearCurrentSelection() {
+      const q = questions[currentIndex];
+      delete userAnswers[q.id];
+      markedReview.delete(q.id);
+      renderQuestion();
+    }
+
+    function renderQuestion() {
+      const q = questions[currentIndex];
+      const alreadyAnswered = Object.prototype.hasOwnProperty.call(userAnswers, q.id);
+      const savedChoice = userAnswers[q.id];
+
+      elProgressText.textContent = `Q ${currentIndex + 1} / ${questions.length}`;
+      const answeredCount = Object.keys(userAnswers).length;
+      elProgressBar.style.width = `${Math.max(((currentIndex + 1) / questions.length) * 100, (answeredCount / questions.length) * 100)}%`;
+
+      elQuestionNumberBadge.textContent = `Q ${currentIndex + 1}`;
+      if (q.type === 'true_false') {
+        elQuestionTypeBadge.textContent = 'Section B • True / False';
+        elQuestionTypeBadge.className = 'px-2.5 py-1 rounded-lg bg-cyan-500/15 border border-cyan-500/30 font-semibold text-cyan-300';
+        elTabTf.className = 'px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 bg-cyan-600 text-white shadow';
+        elTabMcq.className = 'px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 text-slate-300 hover:bg-white/10';
+      } else {
+        elQuestionTypeBadge.textContent = 'Section A • Multiple Choice';
+        elQuestionTypeBadge.className = 'px-2.5 py-1 rounded-lg bg-indigo-500/15 border border-indigo-500/30 font-semibold text-indigo-300';
+        elTabMcq.className = 'px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 bg-purple-600 text-white shadow';
+        elTabTf.className = 'px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 text-slate-300 hover:bg-white/10';
+      }
+
+      const rawQ = q.question || '';
+      const splitIdx = rawQ.indexOf(': "');
+      if (splitIdx !== -1 && splitIdx < 150) {
+        const instr = rawQ.slice(0, splitIdx + 1).trim();
+        let body = rawQ.slice(splitIdx + 2).trim();
+        if (body.startsWith('"') && body.endsWith('"')) {
+          body = body.slice(1, -1);
+        }
+        elQuestionInstruction.textContent = instr;
+        elQuestionInstruction.classList.remove('hidden');
+        elQuestionText.textContent = body;
+      } else {
+        elQuestionInstruction.textContent = q.type === 'true_false' ? 'True or False:' : 'Answer the question below:';
+        elQuestionInstruction.classList.remove('hidden');
+        elQuestionText.textContent = rawQ;
+      }
+      elCategoryPill.textContent = q.source_citation || 'Verified Source';
+
+      elPrevBtn.disabled = (currentIndex === 0);
+      elSaveNextBtn.innerHTML = (currentIndex === questions.length - 1)
+        ? `<span>Save & Submit</span><i data-lucide="check" class="w-3.5 h-3.5"></i>`
+        : `<span>Save & Next</span><i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>`;
+
+      elOptionsGrid.innerHTML = '';
+      q.options.forEach((optText, optIdx) => {
+        const btn = document.createElement('button');
+        btn.className = `quiz-option-btn quiz-opt-${optIdx % 4} w-full p-4 rounded-2xl border border-white/10 text-left transition flex items-center justify-between group`;
+        btn.innerHTML = `
+          <div class="flex items-center gap-3">
+            <span class="w-8 h-8 rounded-xl bg-white/10 text-white font-bold flex items-center justify-center text-xs group-hover:scale-110 transition">
+              ${['A', 'B', 'C', 'D'][optIdx] || optIdx + 1}
+            </span>
+            <span class="text-sm font-medium text-slate-100">${optText}</span>
+          </div>
+        `;
+
+        if (alreadyAnswered) {
+          btn.classList.add('pointer-events-none');
+          if (optIdx === q.correct_index) {
+            btn.classList.add('selected-correct');
+          } else if (optIdx === savedChoice) {
+            btn.classList.add('selected-wrong');
+          }
+        } else {
+          btn.addEventListener('click', () => handleChoice(optIdx, btn));
+        }
+        elOptionsGrid.appendChild(btn);
+      });
+
+      if (alreadyAnswered && q.explanation) {
+        elExplanationText.textContent = q.explanation;
+        elCitationText.textContent = `Source: ${q.source_citation || 'Verified Document Fact'}`;
+        elExplanationBox.classList.remove('hidden');
+        document.getElementById('portal-ai-explain-result').classList.add('hidden');
+      } else {
+        elExplanationBox.classList.add('hidden');
+        document.getElementById('portal-ai-explain-result').classList.add('hidden');
+      }
+
+      renderSidebar();
+      if (window.lucide) window.lucide.createIcons();
+    }
+
+    function handleChoice(selectedIdx, clickedBtn) {
+      const q = questions[currentIndex];
+      if (Object.prototype.hasOwnProperty.call(userAnswers, q.id)) return;
+
+      userAnswers[q.id] = selectedIdx;
+      markedReview.delete(q.id);
+      const optionBtns = elOptionsGrid.querySelectorAll('button');
+      optionBtns.forEach(b => b.classList.add('pointer-events-none'));
+
+      const isCorrect = (selectedIdx === q.correct_index);
+
+      if (isCorrect) {
+        if (clickedBtn) clickedBtn.classList.add('selected-correct');
+        currentStreak += 1;
+        maxStreak = Math.max(maxStreak, currentStreak);
+        elStreakCount.textContent = `${currentStreak}x`;
+      } else {
+        if (clickedBtn) clickedBtn.classList.add('selected-wrong');
+        if (q.correct_index !== undefined && optionBtns[q.correct_index]) {
+          optionBtns[q.correct_index].classList.add('selected-correct');
+        }
+        currentStreak = 0;
+        elStreakCount.textContent = `0x`;
+      }
+
+      if (q.explanation) {
+        elExplanationText.textContent = q.explanation;
+        elCitationText.textContent = `Source: ${q.source_citation || 'Verified Document Fact'}`;
+        document.getElementById('portal-ai-explain-result').classList.add('hidden');
+        elExplanationBox.classList.remove('hidden');
+      }
+
+      renderSidebar();
+    }
+
+    async function askRagAiExplanation() {
+      const q = questions[currentIndex];
+      const box = document.getElementById('portal-ai-explain-result');
+      const btn = document.getElementById('ask-ai-explain-btn');
+      if (!q || !box || !btn) return;
+
+      btn.disabled = true;
+      btn.innerHTML = `<span class="animate-spin mr-1">◌</span> Analyzing...`;
+      box.classList.remove('hidden');
+      box.textContent = 'Retrieving grounded evidence from your study material...';
+
+      const chosenIdx = userAnswers[q.id];
+      const userAnsText = chosenIdx !== undefined && q.options[chosenIdx] ? q.options[chosenIdx] : null;
+      const correctAnsText = q.options[q.correct_index] || '';
+
+      try {
+        const resp = await fetch('/api/study/explain', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            question: q.question,
+            correct_answer: correctAnsText,
+            user_answer: userAnsText,
+            source_citation: q.source_citation || ''
+          })
+        });
+        if (!resp.ok) throw new Error('Unable to fetch RAG AI explanation.');
+        const data = await resp.json();
+        box.textContent = data.explanation;
+      } catch (err) {
+        box.textContent = `Error: ${err.message}`;
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = `<i data-lucide="sparkles" class="w-3 h-3"></i><span>Ask RAG AI Why</span>`;
+        if (window.lucide) window.lucide.createIcons();
+      }
+    }
+
+    function reviewExamAnswers() {
+      elResultsCard.classList.add('hidden');
+      elQuizCard.classList.remove('hidden');
+      currentIndex = 0;
+      renderQuestion();
+    }
+
+    async function finishExam() {
+      clearInterval(timerTimer);
+      recomputeScore();
+      elQuizCard.classList.add('hidden');
+      elResultsCard.classList.remove('hidden');
+
+      document.getElementById('res-score').textContent = `${score}/${questions.length}`;
+      document.getElementById('res-accuracy').textContent = `${Math.round((score / Math.max(questions.length, 1)) * 100)}%`;
+      document.getElementById('res-streak').textContent = `${maxStreak}🔥`;
+
+      try {
+        await fetch('/api/study/grade-quiz', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ answers: userAnswers })
+        });
+      } catch (e) {
+        // Non-blocking telemetry sync
+      }
+
+      if (window.lucide) window.lucide.createIcons();
+    }
+
+    initExam();
+  </script>
+</body>
+</html>
