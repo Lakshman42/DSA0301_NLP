@@ -3,12 +3,25 @@ Document Store and Retriever Components for Haystack 2.x DAG.
 """
 
 from typing import List, Dict, Any, Optional
+from collections import Counter
+import math
+import re
 import time
-import numpy as np
 from pydantic import BaseModel, Field
-from sklearn.feature_extraction.text import TfidfVectorizer
-from sklearn.metrics.pairwise import cosine_similarity
 from app.pipeline.dag_engine import Component
+
+
+_STOP_WORDS = {
+    "a", "an", "and", "are", "as", "at", "be", "by", "for", "from", "has",
+    "he", "in", "is", "it", "its", "of", "on", "that", "the", "to", "was",
+    "were", "will", "with", "this", "these", "those", "or", "via", "such",
+}
+
+
+def _tokenize_ngrams(text: str) -> List[str]:
+    words = [w for w in re.findall(r"[a-z0-9]{2,}", text.lower()) if w not in _STOP_WORDS]
+    bigrams = [f"{words[i]}_{words[i + 1]}" for i in range(len(words) - 1)]
+    return words + bigrams
 
 
 class Document(BaseModel):
@@ -20,12 +33,12 @@ class Document(BaseModel):
 
 
 class InMemoryDocumentStore:
-    """Fast, in-memory TF-IDF + Cosine similarity document store."""
+    """Fast, pure-Python TF-IDF + Cosine similarity document store."""
 
     def __init__(self):
         self.documents: Dict[str, Document] = {}
-        self.vectorizer: Optional[TfidfVectorizer] = None
-        self.doc_vectors: Optional[np.ndarray] = None
+        self.idf: Dict[str, float] = {}
+        self.doc_vectors: List[Dict[str, float]] = []
         self.doc_ids: List[str] = []
 
     def write_documents(self, docs: List[Document]):
@@ -40,30 +53,61 @@ class InMemoryDocumentStore:
         self._reindex()
         return doc
 
+    def _vectorize(self, tokens: List[str]) -> Dict[str, float]:
+        if not tokens:
+            return {}
+        counts = Counter(tokens)
+        vec: Dict[str, float] = {}
+        norm_sq = 0.0
+        for term, tf in counts.items():
+            idf_val = self.idf.get(term)
+            if idf_val is None:
+                continue
+            w = (1.0 + math.log(tf)) * idf_val
+            vec[term] = w
+            norm_sq += w * w
+        norm = math.sqrt(norm_sq)
+        if norm > 0:
+            for term in vec:
+                vec[term] /= norm
+        return vec
+
     def _reindex(self):
         if not self.documents:
-            self.vectorizer = None
-            self.doc_vectors = None
+            self.idf = {}
+            self.doc_vectors = []
             self.doc_ids = []
             return
 
         self.doc_ids = list(self.documents.keys())
-        corpus = [f"{self.documents[did].title} {self.documents[did].content}" for did in self.doc_ids]
-        
-        self.vectorizer = TfidfVectorizer(ngram_range=(1, 2), stop_words="english")
-        self.doc_vectors = self.vectorizer.fit_transform(corpus)
+        tokenized_docs = [
+            _tokenize_ngrams(f"{self.documents[did].title} {self.documents[did].content}")
+            for did in self.doc_ids
+        ]
+        n_docs = len(tokenized_docs)
+        df: Counter = Counter()
+        for toks in tokenized_docs:
+            df.update(set(toks))
+
+        self.idf = {
+            term: math.log((1.0 + n_docs) / (1.0 + freq)) + 1.0
+            for term, freq in df.items()
+        }
+        self.doc_vectors = [self._vectorize(toks) for toks in tokenized_docs]
 
     def search(self, query: str, top_k: int = 3) -> List[Document]:
-        if not self.documents or self.vectorizer is None or self.doc_vectors is None:
+        if not self.documents or not self.doc_vectors:
             return []
 
-        query_vec = self.vectorizer.transform([query])
-        similarities = cosine_similarity(query_vec, self.doc_vectors).flatten()
+        q_vec = self._vectorize(_tokenize_ngrams(query))
+        scored: List[tuple] = []
+        for idx, d_vec in enumerate(self.doc_vectors):
+            sim = sum(val * d_vec.get(term, 0.0) for term, val in q_vec.items())
+            scored.append((sim, idx))
 
-        top_indices = np.argsort(similarities)[::-1][:top_k]
+        scored.sort(key=lambda item: item[0], reverse=True)
         results = []
-        for idx in top_indices:
-            score = float(similarities[idx])
+        for sim, idx in scored[:top_k]:
             doc_id = self.doc_ids[idx]
             original = self.documents[doc_id]
             matched = Document(
@@ -71,7 +115,7 @@ class InMemoryDocumentStore:
                 title=original.title,
                 content=original.content,
                 meta=original.meta,
-                score=round(score, 4)
+                score=round(float(sim), 4)
             )
             results.append(matched)
         return results

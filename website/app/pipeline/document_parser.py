@@ -8,8 +8,15 @@ import io
 import re
 from pathlib import Path
 from typing import List, Dict, Any, Optional
-import pypdf
-import docx
+try:
+    import pypdf
+except ImportError:
+    pypdf = None
+
+try:
+    import docx
+except ImportError:
+    docx = None
 
 try:
     from pptx import Presentation
@@ -37,6 +44,8 @@ class DocumentParser:
         self.overlap_words = overlap_words
 
     def parse_pdf(self, file_bytes: bytes, filename: str) -> List[Dict[str, Any]]:
+        if pypdf is None:
+            return []
         reader = pypdf.PdfReader(io.BytesIO(file_bytes))
         pages_data = []
         for idx, page in enumerate(reader.pages):
@@ -51,6 +60,8 @@ class DocumentParser:
         return pages_data
 
     def parse_docx(self, file_bytes: bytes, filename: str) -> List[Dict[str, Any]]:
+        if docx is None:
+            return []
         doc = docx.Document(io.BytesIO(file_bytes))
         paragraphs = []
         current_heading = "General"

@@ -159,6 +159,16 @@ class ExplainQuestionRequest(BaseModel):
 
 # --- Core System Status & RAG Routes ---
 
+@app.get("/api/health")
+def health_check():
+    return {
+        "ok": True,
+        "static_exists": STATIC_DIR.exists(),
+        "kb_docs": len(doc_store.documents),
+        "provider": system.generator.provider,
+    }
+
+
 @app.get("/api/status")
 def get_status():
     return {
@@ -405,7 +415,8 @@ def explain_quiz_question(payload: ExplainQuestionRequest):
 
 
 # Mount static assets
-app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
+if STATIC_DIR.exists():
+    app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 
 
 @app.get("/exam")
@@ -414,7 +425,10 @@ def serve_exam():
     exam_file = STATIC_DIR / "exam.html"
     if exam_file.exists():
         return FileResponse(exam_file, headers={"Cache-Control": "no-store"})
-    return FileResponse(STATIC_DIR / "index.html", headers={"Cache-Control": "no-store"})
+    index_file = STATIC_DIR / "index.html"
+    if index_file.exists():
+        return FileResponse(index_file, headers={"Cache-Control": "no-store"})
+    return JSONResponse({"message": "Exam portal static file missing."}, status_code=404)
 
 
 @app.get("/")
